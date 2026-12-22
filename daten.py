@@ -1,5 +1,6 @@
 """Holt Wetter und Radarbilder und legt sie in den Ordner _site."""
 import datetime as dt, json, os, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 def hole(url):
@@ -23,7 +24,8 @@ start = (int(time.time()) - 300) // 300 * 300
 zeiten = [start + i * 900 for i in range(9)]
 felder = ('timestamp', 'temperature', 'precipitation', 'precipitation_probability', 'icon')
 
-for name, (lat, lon) in ORTE.items():
+def ort(name):
+    lat, lon = ORTE[name]
     url = 'https://api.brightsky.dev/weather?' + urllib.parse.urlencode({
         'lat': lat, 'lon': lon, 'tz': 'Europe/Berlin',
         'date': heute.isoformat(), 'last_date': (heute + dt.timedelta(days=5)).isoformat()})
@@ -40,4 +42,6 @@ for name, (lat, lon) in ORTE.items():
         if not typ.startswith('image/'):
             raise SystemExit('Kein Bild vom DWD: ' + bild[:300].decode('utf-8', 'replace'))
         open('_site/radar/%s/%d.jpg' % (name, i), 'wb').write(bild)
+with ThreadPoolExecutor(8) as pool:
+    list(pool.map(ort, ORTE))
 json.dump({'zeiten': [t * 1000 for t in zeiten]}, open('_site/radar.json', 'w'))
