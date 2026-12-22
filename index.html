@@ -52,6 +52,11 @@ p{color:#888;font-size:14px;margin:0}
 <div id="punkte"></div>
 <h2>Heute</h2>
 <div id="heute"></div>
+<div id="meine" style="display:none"><h2>Meine Zahlen</h2>
+<table><tr><td></td><td>Follower</td><td>Likes</td><td>Aufrufe</td></tr>
+<tr><td>TikTok</td><td><b id="t_follower">–</b></td><td><b id="t_likes">–</b></td><td><b id="t_aufrufe">–</b></td></tr>
+<tr><td>Instagram</td><td><b id="i_follower">–</b></td><td><b id="i_likes">–</b></td><td><b id="i_aufrufe">–</b></td></tr></table>
+<p id="stand"></p></div>
 <button id="zahnrad">⚙️ Einstellungen</button>
 </div>
 <div id="fenster"><div id="kasten">
@@ -59,6 +64,7 @@ p{color:#888;font-size:14px;margin:0}
 <p>Wird nur auf diesem Gerät gespeichert.</p>
 <label>Ort</label><select id="wahl"></select>
 <label>Heute steht an</label><input id="eingabe" type="text" placeholder="z. B. 30 Minuten lernen">
+<label><input id="haken" type="checkbox" style="width:auto;margin-right:8px">Meine Zahlen anzeigen</label>
 <button id="fertig">Speichern</button>
 </div></div>
 <script>
@@ -173,6 +179,17 @@ function zeigewetter(daten){
 
 
 
+/* Zahlen nur, wenn auf diesem Geraet eingeschaltet */
+function zahlen(){
+ var an=gemerkt('zahlen')==='1';el('meine').style.display=an?'block':'none';
+ if(!an)return;
+ laden('zahlen.json?'+new Date().getTime(),function(z){
+  var wer={t:z.tiktok,i:z.instagram},was=['follower','likes','aufrufe'],k,n;
+  for(k in wer)for(n=0;n<was.length;n++)el(k+'_'+was[n]).textContent=wer[k][was[n]];
+  el('stand').textContent='Stand '+z.stand;
+ },function(){el('stand').textContent='Zahlen nicht geladen';});
+}
+
 var F=[
 ['Wie lang ist die Widerrufsfrist bei einem Versicherungsvertrag in der Regel?','14 Tage','7 Tage','1 Monat','§ 8 VVG'],
 ['Wie lang ist die Widerrufsfrist bei der Lebensversicherung?','30 Tage','14 Tage','6 Wochen','§ 152 VVG'],
@@ -211,14 +228,14 @@ function anzeigen(){
  el('heute').textContent=gemerkt('heute')||'Nichts eingetragen';
 }
 for(var k in ORTE){var o=document.createElement('option');o.value=k;o.textContent=ORTE[k][0];el('wahl').appendChild(o);}
-el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('fenster').style.display='block';};
+el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('haken').checked=gemerkt('zahlen')==='1';el('fenster').style.display='block';};
 el('fertig').onclick=function(){
- ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);
+ ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);merken('zahlen',el('haken').checked?'1':'');
  el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('wann').textContent='Lade Radar ...';
- anzeigen();radar();wetter();
+ anzeigen();radar();wetter();zahlen();
 };
-anzeigen();uhr();radar();wetter();frage();
+anzeigen();uhr();radar();wetter();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
 setInterval(uhr,5000);setInterval(weiterbild,800);
-setInterval(wetter,600000);setInterval(radar,300000);
+setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);
 </script></body></html>

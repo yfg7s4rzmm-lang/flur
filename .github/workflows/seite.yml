@@ -21,7 +21,7 @@ jobs:
       url: ${{ steps.veroeffentlichen.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 daten.py && cp index.html _site/
+      - run: python3 daten.py && cp index.html zahlen.json _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
