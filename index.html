@@ -31,7 +31,7 @@ button.falsch{background:#6b2525;border-color:#d05555}
 #heute{background:#1e1e1e;border-radius:8px;padding:8px 12px;font-size:18px}
 #zahnrad{width:auto;margin-top:10px;font-size:15px}
 #fenster{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.85)}
-#kasten{width:460px;margin:40px auto;background:#1e1e1e;border-radius:12px;padding:16px 22px}
+#kasten{width:460px;margin:8px auto;background:#1e1e1e;border-radius:12px;padding:16px 22px}
 label{display:block;margin:12px 0 4px;color:#aaa}
 select,input{width:100%;box-sizing:border-box;font-size:20px;padding:8px;margin-bottom:6px}
 p{color:#888;font-size:14px;margin:0}
@@ -45,7 +45,7 @@ p{color:#888;font-size:14px;margin:0}
 <h2>Nächste 3 Tage</h2><table><tr id="tage"><td>Lade Wetter ...</td></tr></table>
 </div>
 <div class="col">
-<h2>Versicherungs-Quiz</h2>
+<h2>Quiz</h2>
 <div id="frage"></div><div id="antworten"></div>
 <div id="info"></div>
 <button id="weiter">Nächste Frage</button>
@@ -64,6 +64,7 @@ p{color:#888;font-size:14px;margin:0}
 <p>Wird nur auf diesem Gerät gespeichert.</p>
 <label>Ort</label><select id="wahl"></select>
 <label>Heute steht an</label><input id="eingabe" type="text" placeholder="z. B. 30 Minuten lernen">
+<label>Quizfragen (eine pro Zeile: Frage | richtig | falsch | falsch | Hinweis)</label><textarea id="fragenfeld" rows="3" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px"></textarea>
 <label><input id="haken" type="checkbox" style="width:auto;margin-right:8px">Meine Zahlen anzeigen</label>
 <button id="fertig">Speichern</button>
 </div></div>
@@ -190,21 +191,16 @@ function zahlen(){
  },function(){el('stand').textContent='Zahlen nicht geladen';});
 }
 
-var F=[
-['Wie lang ist die Widerrufsfrist bei einem Versicherungsvertrag in der Regel?','14 Tage','7 Tage','1 Monat','§ 8 VVG'],
-['Wie lang ist die Widerrufsfrist bei der Lebensversicherung?','30 Tage','14 Tage','6 Wochen','§ 152 VVG'],
-['Wie viele Stunden Weiterbildung pro Kalenderjahr sind vorgeschrieben?','15 Stunden','10 Stunden','30 Stunden','§ 34d Abs. 9 GewO'],
-['Nach wie vielen Jahren verjähren Ansprüche aus dem Versicherungsvertrag regelmäßig?','3 Jahre','2 Jahre','5 Jahre','§ 195 BGB'],
-['Welche Zahlungsfrist muss bei einer Folgeprämie mindestens gesetzt werden?','2 Wochen','1 Woche','1 Monat','§ 38 Abs. 1 VVG'],
-['Ein Vertrag läuft 5 Jahre. Zum Ende welchen Jahres kann der Kunde erstmals ordentlich kündigen?','3. Jahr','1. Jahr','4. Jahr','§ 11 Abs. 4 VVG, Frist 3 Monate'],
-['In welcher Frist muss der Versicherer Rechte wegen verletzter Anzeigepflicht geltend machen?','1 Monat','2 Wochen','3 Monate','§ 21 Abs. 1 VVG, ab Kenntnis'],
-['Nach wie vielen Jahren erlöschen diese Rechte bei Vorsatz oder Arglist?','10 Jahre','5 Jahre','3 Jahre','§ 21 Abs. 3 VVG'],
-['Ab wann kann man Abschlagszahlungen verlangen, wenn die Prüfung noch läuft?','1 Monat nach der Schadenanzeige','2 Wochen nach der Schadenanzeige','3 Monate nach der Schadenanzeige','§ 14 Abs. 2 VVG'],
-['Bis zu welchem Betrag kann der Versicherungsombudsmann den Versicherer bindend entscheiden?','10.000 €','5.000 €','100.000 €','Darüber bis 100.000 € nur Empfehlung'],
-['Hausrat: Welcher Betrag je m² gilt meist für den Unterversicherungsverzicht?','650 €','500 €','1.000 €','Üblicher Wert, je nach Tarif abweichend'],
-['Hausrat: Wie lange gilt die Außenversicherung in den Musterbedingungen höchstens?','3 Monate','6 Wochen','12 Monate','VHB, je nach Tarif abweichend']];
+var F=[];
+function fragenlesen(){
+ F=gemerkt('fragen').split('\n').map(function(z){return z.split('|').map(function(t){return t.trim();});})
+  .filter(function(q){return q.length>=4&&q[0]&&q[1]&&q[2]&&q[3];});
+ nr=-1;reihenfolge=[];richtig=0;gesamt=0;el('punkte').textContent='';
+}
 var nr=-1,richtig=0,gesamt=0,offen=false,reihenfolge=[];
 function frage(){
+ el('weiter').style.display=F.length?'block':'none';
+ if(!F.length){el('frage').textContent='Noch keine Fragen. Unter Einstellungen einfügen.';el('antworten').innerHTML='';el('info').textContent='';return;}
  nr++;
  if(nr>=reihenfolge.length){reihenfolge=F.slice().sort(function(){return Math.random()-0.5;});nr=0;}
  var q=reihenfolge[nr], a=[q[1],q[2],q[3]].sort(function(){return Math.random()-0.5;});
@@ -228,13 +224,13 @@ function anzeigen(){
  el('heute').textContent=gemerkt('heute')||'Nichts eingetragen';
 }
 for(var k in ORTE){var o=document.createElement('option');o.value=k;o.textContent=ORTE[k][0];el('wahl').appendChild(o);}
-el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('haken').checked=gemerkt('zahlen')==='1';el('fenster').style.display='block';};
+el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('haken').checked=gemerkt('zahlen')==='1';el('fragenfeld').value=gemerkt('fragen');el('fenster').style.display='block';};
 el('fertig').onclick=function(){
- ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);merken('zahlen',el('haken').checked?'1':'');
+ ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);merken('zahlen',el('haken').checked?'1':'');merken('fragen',el('fragenfeld').value);fragenlesen();frage();
  el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('wann').textContent='Lade Radar ...';
  anzeigen();radar();wetter();zahlen();
 };
-anzeigen();uhr();radar();wetter();frage();zahlen();
+anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
 setInterval(uhr,5000);setInterval(weiterbild,800);
 setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);
