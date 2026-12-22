@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1024, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Flur-Deck">
+<meta name="robots" content="noindex,nofollow">
+<title>Flur-Deck</title>
+<style>
+body{margin:0;background:#111;color:#eee;font-family:-apple-system,Helvetica,sans-serif;width:1024px;overflow-x:hidden}
+.col{float:left;width:512px;box-sizing:border-box;padding:8px 10px}
+#zeit{font-size:64px;font-weight:200;line-height:1;display:inline-block;margin-right:14px}
+#datum{font-size:21px;color:#aaa;display:inline-block}
+#karte{position:relative;width:492px;height:260px;overflow:hidden;border-radius:8px;background:#1b2430;margin-top:6px}
+#karte img{position:absolute;left:0;top:0;width:492px;height:260px}
+.ort{position:absolute;font-size:15px;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
+.ort i{display:inline-block;width:7px;height:7px;border-radius:4px;background:#fff;margin-right:4px}
+#mitte i{background:#f33;width:11px;height:11px;border-radius:6px}
+#wann{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);padding:4px 9px;border-radius:6px;font-size:16px}
+h2{font-size:17px;margin:9px 0 4px;color:#e8926f}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px 0;text-align:center}
+td{background:#1e1e1e;border-radius:8px;padding:4px 1px;font-size:15px;color:#bbb}
+td b{display:block;font-size:21px;color:#eee}
+td span{display:block;font-size:28px;line-height:1.25}
+#frage{font-size:20px;line-height:1.3;margin-bottom:8px}
+button{display:block;width:100%;text-align:left;background:#262626;color:#eee;border:2px solid #333;border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:18px}
+button.gut{background:#1e5c36;border-color:#3fae66}
+button.falsch{background:#6b2525;border-color:#d05555}
+#info{font-size:15px;color:#ccc;height:38px;overflow:hidden}
+#punkte{color:#aaa;font-size:14px;height:18px}
+#heute{background:#1e1e1e;border-radius:8px;padding:8px 12px;font-size:18px}
+#zahnrad{width:auto;margin-top:10px;font-size:15px}
+#fenster{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.85)}
+#kasten{width:460px;margin:40px auto;background:#1e1e1e;border-radius:12px;padding:16px 22px}
+label{display:block;margin:12px 0 4px;color:#aaa}
+select,input{width:100%;box-sizing:border-box;font-size:20px;padding:8px;margin-bottom:6px}
+p{color:#888;font-size:14px;margin:0}
+</style></head><body>
+<div class="col">
+<div id="zeit">--:--</div><div id="datum"></div>
+<div id="karte"><div id="bilder"></div>
+<div class="ort" id="mitte" style="left:49%;top:47.5%"><i></i><b id="ortname"></b></div>
+<div id="wann">Lade Radar ...</div></div>
+<h2>Nächste Stunden</h2><table><tr id="stunden"><td>Lade Wetter ...</td></tr></table>
+<h2>Nächste 3 Tage</h2><table><tr id="tage"><td>Lade Wetter ...</td></tr></table>
+</div>
+<div class="col">
+<h2>Versicherungs-Quiz</h2>
+<div id="frage"></div><div id="antworten"></div>
+<div id="info"></div>
+<button id="weiter">Nächste Frage</button>
+<div id="punkte"></div>
+<h2>Heute</h2>
+<div id="heute"></div>
+<button id="zahnrad">⚙️ Einstellungen</button>
+</div>
+<div id="fenster"><div id="kasten">
+<h2>Einstellungen</h2>
+<p>Wird nur auf diesem Gerät gespeichert.</p>
+<label>Ort</label><select id="wahl"></select>
+<label>Heute steht an</label><input id="eingabe" type="text" placeholder="z. B. 30 Minuten lernen">
+<button id="fertig">Speichern</button>
+</div></div>
+<script>
+var TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+var ORTE={aachen:['Aachen',50.776,6.084],berlin:['Berlin',52.520,13.405],dortmund:['Dortmund',51.514,7.465],dueren:['Düren',50.800,6.480],
+ duesseldorf:['Düsseldorf',51.228,6.774],frankfurt:['Frankfurt',50.111,8.682],hamburg:['Hamburg',53.551,9.994],hannover:['Hannover',52.376,9.732],
+ koeln:['Köln',50.938,6.960],leipzig:['Leipzig',51.340,12.375],muenchen:['München',48.137,11.575],stuttgart:['Stuttgart',48.776,9.183]};
+function merken(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function gemerkt(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+var ort=ORTE[gemerkt('ort')]?gemerkt('ort'):'berlin';
+var MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function zwei(n){return (n<10?'0':'')+n;}
+function el(id){return document.getElementById(id);}
+function uhr(){var d=new Date();
+ el('zeit').textContent=zwei(d.getHours())+':'+zwei(d.getMinutes());
+ el('datum').textContent=TAGE[d.getDay()]+', '+d.getDate()+'. '+MONATE[d.getMonth()];}
+function laden(url,ok,fehler){
+ var x=new XMLHttpRequest();x.open('GET',url);
+ x.onload=function(){var d;try{if(x.status!==200)throw 0;d=JSON.parse(x.responseText);}catch(e){fehler();return;}ok(d);};
+ x.onerror=fehler;x.send();
+}
+
+/* Radar: Bilder von der eigenen Seite, sonst direkt vom DWD */
+var bilder=[],bild=0;
+function radarladen(liste){
+ var neu=[],offen=liste.length;
+ function fertig(){
+  if(--offen>0)return;
+  var gut=neu.filter(function(im){return im.fertig;});
+  if(!gut.length){if(!bilder.length)el('wann').textContent='Radar nicht geladen';return;}
+  var box=el('bilder');box.innerHTML='';
+  for(var i=0;i<gut.length;i++)box.appendChild(gut[i]);
+  bilder=gut;bild=gut.length-1;weiterbild();
+ }
+ liste.forEach(function(e){
+  var im=document.createElement('img');
+  im.style.visibility='hidden';im.zeit=new Date(e.zeit);
+  im.onload=function(){this.fertig=true;fertig();};
+  im.onerror=fertig;
+  im.src=e.url;neu.push(im);
+ });
+}
+function rahmen(){var o=ORTE[ort];return [o[2]-0.75,o[1]-0.25,o[2]+0.75,o[1]+0.25].join(',');}
+function radar(){
+ var stadt=ort;
+ laden('radar.json?'+new Date().getTime(),function(r){
+  var alle=r.zeiten.map(function(t,i){return {zeit:t,url:'radar/'+stadt+'/'+i+'.jpg?'+t};});
+  var neu=alle.filter(function(e){return e.zeit>new Date().getTime()-1200000;});
+  radarladen(neu.length?neu:alle);
+ },function(){
+  var start=Math.floor((new Date().getTime()-300000)/300000)*300000,liste=[];
+  for(var i=0;i<=8;i++){var t=start+i*900000;
+   liste.push({zeit:t,url:'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.1.1&request=GetMap&layers=dwd:bluemarble,dwd:Niederschlagsradar&styles=&srs=EPSG:4326&bbox='+rahmen()+'&width=492&height=260&format=image/jpeg&time='+new Date(t).toISOString()});}
+  radarladen(liste);
+ });
+}
+function weiterbild(){
+ var n=bilder.length;if(!n)return;
+ bild=(bild+1)%n;
+ for(var i=0;i<n;i++)bilder[i].style.visibility=i===bild?'visible':'hidden';
+ var z=bilder[bild].zeit;
+ el('wann').textContent=(z.getTime()>new Date().getTime()+300000?'Vorschau ':'Radar ')+zwei(z.getHours())+':'+zwei(z.getMinutes())+' Uhr';
+}
+
+/* Wetter: Deutscher Wetterdienst ueber Bright Sky */
+function tagtext(d){return d.getFullYear()+'-'+zwei(d.getMonth()+1)+'-'+zwei(d.getDate());}
+var BILD={'clear-day':['☀️','sonnig'],'clear-night':['🌙','klar'],'partly-cloudy-day':['⛅️','heiter'],'partly-cloudy-night':['☁️','wolkig'],
+ 'cloudy':['☁️','bewölkt'],'fog':['🌫','Nebel'],'wind':['💨','windig'],'rain':['🌧','Regen'],'sleet':['🌧','Schneeregen'],'snow':['❄️','Schnee'],'hail':['🌧','Hagel'],'thunderstorm':['⛈','Gewitter']};
+function zelle(tr,kopf,icon,gross,klein){
+ var td=tr.insertCell(-1), t=[['div',kopf],['span',icon],['b',gross],['div',klein]];
+ for(var i=0;i<t.length;i++){var e=document.createElement(t[i][0]);e.textContent=t[i][1];td.appendChild(e);}
+}
+function wetterfehler(){
+ if(el('stunden').textContent.indexOf('Lade')===0)el('stunden').innerHTML=el('tage').innerHTML='<td>Wetter nicht geladen</td>';
+}
+function wetter(){
+ var ende=new Date(), heute=new Date();ende.setDate(ende.getDate()+4);
+ laden('wetter/'+ort+'.json?'+heute.getTime(),zeigewetter,function(){
+  laden('https://api.brightsky.dev/weather?lat='+ORTE[ort][1]+'&lon='+ORTE[ort][2]+'&tz=Europe/Berlin&date='+tagtext(heute)+'&last_date='+tagtext(ende),zeigewetter,wetterfehler);
+ });
+}
+function zeigewetter(daten){
+  var jetzt=new Date();
+  var w=daten.weather, s=el('stunden'), t=el('tage'), n=0, i, k;
+  s.innerHTML='';t.innerHTML='';
+  for(i=0;i<w.length&&n<6;i++){
+   var z=new Date(w[i].timestamp);
+   if(z.getTime()<jetzt.getTime())continue;
+   var p=w[i].precipitation_probability;
+   zelle(s,zwei(z.getHours())+' Uhr',(BILD[w[i].icon]||['',''])[0],Math.round(w[i].temperature)+'°',p===null?'':'💧'+p+'%');n++;
+  }
+  for(k=1;k<=3;k++){
+   var d=new Date(jetzt.getFullYear(),jetzt.getMonth(),jetzt.getDate()+k,12), key=tagtext(d);
+   var min=99,max=-99,regen=0,risiko=0,zahl={},icon='cloudy',oft=0,da=false;
+   for(i=0;i<w.length;i++){
+    var e=w[i];if(e.timestamp.substr(0,10)!==key)continue;
+    var h=+e.timestamp.substr(11,2);da=true;
+    if(e.temperature!==null){min=Math.min(min,e.temperature);max=Math.max(max,e.temperature);}
+    risiko=Math.max(risiko,e.precipitation_probability||0);
+    if(h>=8&&h<=18){
+     regen+=e.precipitation||0;
+     zahl[e.icon]=(zahl[e.icon]||0)+1;
+     if(zahl[e.icon]>oft){oft=zahl[e.icon];icon=e.icon;}
+    }
+   }
+   if(!da||max<-90)continue;
+   if(regen>=0.5&&icon!=='snow'&&icon!=='sleet'&&icon!=='thunderstorm')icon='rain';
+   var b=BILD[icon]||BILD.cloudy;
+   zelle(t,TAGE[d.getDay()],b[0],Math.round(max)+'° / '+Math.round(min)+'°',b[1]+' · 💧'+risiko+'%');
+  }
+}
+
+
+
+var F=[
+['Wie lang ist die Widerrufsfrist bei einem Versicherungsvertrag in der Regel?','14 Tage','7 Tage','1 Monat','§ 8 VVG'],
+['Wie lang ist die Widerrufsfrist bei der Lebensversicherung?','30 Tage','14 Tage','6 Wochen','§ 152 VVG'],
+['Wie viele Stunden Weiterbildung pro Kalenderjahr sind vorgeschrieben?','15 Stunden','10 Stunden','30 Stunden','§ 34d Abs. 9 GewO'],
+['Nach wie vielen Jahren verjähren Ansprüche aus dem Versicherungsvertrag regelmäßig?','3 Jahre','2 Jahre','5 Jahre','§ 195 BGB'],
+['Welche Zahlungsfrist muss bei einer Folgeprämie mindestens gesetzt werden?','2 Wochen','1 Woche','1 Monat','§ 38 Abs. 1 VVG'],
+['Ein Vertrag läuft 5 Jahre. Zum Ende welchen Jahres kann der Kunde erstmals ordentlich kündigen?','3. Jahr','1. Jahr','4. Jahr','§ 11 Abs. 4 VVG, Frist 3 Monate'],
+['In welcher Frist muss der Versicherer Rechte wegen verletzter Anzeigepflicht geltend machen?','1 Monat','2 Wochen','3 Monate','§ 21 Abs. 1 VVG, ab Kenntnis'],
+['Nach wie vielen Jahren erlöschen diese Rechte bei Vorsatz oder Arglist?','10 Jahre','5 Jahre','3 Jahre','§ 21 Abs. 3 VVG'],
+['Ab wann kann man Abschlagszahlungen verlangen, wenn die Prüfung noch läuft?','1 Monat nach der Schadenanzeige','2 Wochen nach der Schadenanzeige','3 Monate nach der Schadenanzeige','§ 14 Abs. 2 VVG'],
+['Bis zu welchem Betrag kann der Versicherungsombudsmann den Versicherer bindend entscheiden?','10.000 €','5.000 €','100.000 €','Darüber bis 100.000 € nur Empfehlung'],
+['Hausrat: Welcher Betrag je m² gilt meist für den Unterversicherungsverzicht?','650 €','500 €','1.000 €','Üblicher Wert, je nach Tarif abweichend'],
+['Hausrat: Wie lange gilt die Außenversicherung in den Musterbedingungen höchstens?','3 Monate','6 Wochen','12 Monate','VHB, je nach Tarif abweichend']];
+var nr=-1,richtig=0,gesamt=0,offen=false,reihenfolge=[];
+function frage(){
+ nr++;
+ if(nr>=reihenfolge.length){reihenfolge=F.slice().sort(function(){return Math.random()-0.5;});nr=0;}
+ var q=reihenfolge[nr], a=[q[1],q[2],q[3]].sort(function(){return Math.random()-0.5;});
+ el('frage').textContent=q[0];el('info').textContent='';el('antworten').innerHTML='';offen=true;
+ a.forEach(function(text){
+  var b=document.createElement('button');b.textContent=text;
+  b.onclick=function(){
+   if(!offen)return;offen=false;gesamt++;
+   if(text===q[1]){richtig++;b.className='gut';}
+   else{b.className='falsch';var alle=el('antworten').children;
+    for(var i=0;i<alle.length;i++)if(alle[i].textContent===q[1])alle[i].className='gut';}
+   el('info').textContent=q[4];
+   el('punkte').textContent=richtig+' von '+gesamt+' richtig';
+  };
+  el('antworten').appendChild(b);
+ });
+}
+el('weiter').onclick=frage;
+function anzeigen(){
+ el('ortname').textContent=ORTE[ort][0];
+ el('heute').textContent=gemerkt('heute')||'Nichts eingetragen';
+}
+for(var k in ORTE){var o=document.createElement('option');o.value=k;o.textContent=ORTE[k][0];el('wahl').appendChild(o);}
+el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('fenster').style.display='block';};
+el('fertig').onclick=function(){
+ ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);
+ el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('wann').textContent='Lade Radar ...';
+ anzeigen();radar();wetter();
+};
+anzeigen();uhr();radar();wetter();frage();
+if(!gemerkt('ort'))el('zahnrad').onclick();
+setInterval(uhr,5000);setInterval(weiterbild,800);
+setInterval(wetter,600000);setInterval(radar,300000);
+</script></body></html>
