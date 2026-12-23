@@ -45,6 +45,7 @@ p{color:#888;font-size:14px;margin:0}
 <h2>Nächste 3 Tage</h2><table><tr id="tage"><td>Lade Wetter ...</td></tr></table>
 </div>
 <div class="col">
+<div id="xmas" style="display:none;background:#5a1f1f;border-radius:8px;padding:8px 12px;font-size:22px;text-align:center"></div>
 <h2>Quiz</h2>
 <div id="frage"></div><div id="antworten"></div>
 <div id="info"></div>
@@ -181,6 +182,17 @@ function zeigewetter(daten){
 
 
 
+/* Weihnachts-Countdown: nur bis einschliesslich 26.12.2026 */
+function weihnachten(){
+ var j=new Date(), ziel=new Date(2026,11,24), k=el('xmas');
+ if(j>=new Date(2026,11,27)){k.style.display='none';return;}
+ k.style.display='block';
+ if(j<ziel){
+  var m=Math.ceil((ziel-j)/60000), t=Math.floor(m/1440), h=Math.floor(m%1440/60);
+  k.textContent='🎄 Noch '+(t?t+(t===1?' Tag ':' Tage '):'')+h+' Std. '+(m%60)+' Min. bis Heiligabend';
+ }else k.textContent=j.getDate()===24?'🎄 Heute ist Heiligabend!':'🎄 Frohe Weihnachten!';
+}
+
 /* Zahlen nur, wenn auf diesem Geraet eingeschaltet */
 function zahlen(){
  var an=gemerkt('zahlen')==='1';el('meine').style.display=an?'block':'none';
@@ -233,6 +245,6 @@ el('fertig').onclick=function(){
 };
 anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
-setInterval(uhr,5000);setInterval(weiterbild,800);
+weihnachten();setInterval(weihnachten,5000);setInterval(uhr,5000);setInterval(weiterbild,800);
 setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);
 </script></body></html>
