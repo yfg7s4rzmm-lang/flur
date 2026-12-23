@@ -90,12 +90,12 @@ function laden(url,ok,fehler){
 
 /* Radar: Bilder von der eigenen Seite, sonst direkt vom DWD */
 var bilder=[],bild=0;
-function radarladen(liste){
+function radarladen(liste,ersatz){
  var neu=[],offen=liste.length;
  function fertig(){
   if(--offen>0)return;
   var gut=neu.filter(function(im){return im.fertig;});
-  if(!gut.length){if(!bilder.length)el('wann').textContent='Radar nicht geladen';return;}
+  if(!gut.length){if(ersatz)ersatz();else if(!bilder.length)el('wann').textContent='Radar nicht geladen';return;}
   var box=el('bilder');box.innerHTML='';
   for(var i=0;i<gut.length;i++)box.appendChild(gut[i]);
   bilder=gut;bild=gut.length-1;weiterbild();
@@ -114,13 +114,14 @@ function radar(){
  laden('radar.json?'+new Date().getTime(),function(r){
   var alle=r.zeiten.map(function(t,i){return {zeit:t,url:'radar/'+stadt+'/'+i+'.jpg?'+t};});
   var neu=alle.filter(function(e){return e.zeit>new Date().getTime()-1200000;});
-  radarladen(neu.length?neu:alle);
- },function(){
+  radarladen(neu.length?neu:alle,radardirekt);
+ },radardirekt);
+}
+function radardirekt(){
   var start=Math.floor((new Date().getTime()-300000)/300000)*300000,liste=[];
   for(var i=0;i<=8;i++){var t=start+i*900000;
    liste.push({zeit:t,url:'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.1.1&request=GetMap&layers=dwd:bluemarble,dwd:Niederschlagsradar&styles=&srs=EPSG:4326&bbox='+rahmen()+'&width=492&height=260&format=image/jpeg&time='+new Date(t).toISOString()});}
   radarladen(liste);
- });
 }
 function weiterbild(){
  var n=bilder.length;if(!n)return;
