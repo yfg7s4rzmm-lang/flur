@@ -182,15 +182,48 @@ function zeigewetter(daten){
 
 
 
-/* Weihnachts-Countdown: nur bis einschliesslich 26.12.2026 */
-function weihnachten(){
- var j=new Date(), ziel=new Date(2026,11,24), k=el('xmas');
- if(j>=new Date(2026,11,27)){k.style.display='none';return;}
- k.style.display='block';
- if(j<ziel){
-  var m=Math.ceil((ziel-j)/60000), t=Math.floor(m/1440), h=Math.floor(m%1440/60);
-  k.textContent='🎄 Noch '+(t?t+(t===1?' Tag ':' Tage '):'')+h+' Std. '+(m%60)+' Min. bis Heiligabend';
- }else k.textContent=j.getDate()===24?'🎄 Heute ist Heiligabend!':'🎄 Frohe Weihnachten!';
+/* Countdown: Heiligabend (bis 26.12.), dann Silvester, am 2.1.2027 ist alles weg */
+function restzeit(ziel,jetzt){
+ var m=Math.ceil((ziel-jetzt)/60000), t=Math.floor(m/1440), h=Math.floor(m%1440/60);
+ return (t?t+(t===1?' Tag ':' Tage '):'')+h+' Std. '+(m%60)+' Min.';
+}
+function countdown(){
+ var j=new Date(), k=el('xmas'), text='';
+ if(j<new Date(2026,11,24))text='🎄 Noch '+restzeit(new Date(2026,11,24),j)+' bis Heiligabend';
+ else if(j<new Date(2026,11,25))text='🎄 Heute ist Heiligabend!';
+ else if(j<new Date(2026,11,27))text='🎄 Frohe Weihnachten!';
+ else if(j<new Date(2027,0,1))text='🎆 Noch '+restzeit(new Date(2027,0,1),j)+' bis Neujahr';
+ else if(j<new Date(2027,0,2))text='🎆 Frohes neues Jahr!';
+ k.style.display=text?'block':'none';k.textContent=text;
+ if(j>=new Date(2027,0,1)&&j<new Date(2027,0,1,0,15))feuerwerk();else feuerwerkaus();
+}
+
+/* Feuerwerk von 00:00 bis 00:15 Uhr, Antippen geht durch */
+var fw=null;
+function feuerwerk(){
+ if(fw)return;
+ var c=document.createElement('canvas'), x=c.getContext('2d'), p=[], n=0;
+ c.id='feuerwerk';c.width=window.innerWidth;c.height=window.innerHeight;
+ c.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:9';
+ document.body.appendChild(c);
+ var takt=setInterval(function(){
+  var i,q;
+  if(n++%14===0){
+   var mx=80+Math.random()*(c.width-160), my=60+Math.random()*c.height*0.5, farbe='hsl('+Math.floor(Math.random()*360)+',100%,65%)';
+   for(i=0;i<60;i++){var w=Math.random()*6.283, v=1+Math.random()*5;p.push({x:mx,y:my,a:Math.cos(w)*v,b:Math.sin(w)*v,l:40,f:farbe});}
+  }
+  x.clearRect(0,0,c.width,c.height);
+  for(i=p.length-1;i>=0;i--){
+   q=p[i];q.x+=q.a;q.y+=q.b;q.b+=0.08;q.a*=0.98;
+   if(--q.l<0){p.splice(i,1);continue;}
+   x.globalAlpha=q.l/40;x.fillStyle=q.f;x.fillRect(q.x,q.y,4,4);
+  }
+ },50);
+ fw={bild:c,takt:takt};
+}
+function feuerwerkaus(){
+ if(!fw)return;
+ clearInterval(fw.takt);fw.bild.parentNode.removeChild(fw.bild);fw=null;
 }
 
 /* Zahlen nur, wenn auf diesem Geraet eingeschaltet */
@@ -245,6 +278,6 @@ el('fertig').onclick=function(){
 };
 anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
-weihnachten();setInterval(weihnachten,5000);setInterval(uhr,5000);setInterval(weiterbild,800);
+countdown();setInterval(countdown,1000);setInterval(uhr,5000);setInterval(weiterbild,800);
 setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);
 </script></body></html>
