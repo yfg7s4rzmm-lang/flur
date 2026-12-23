@@ -35,6 +35,15 @@ button.falsch{background:#6b2525;border-color:#d05555}
 label{display:block;margin:12px 0 4px;color:#aaa}
 select,input{width:100%;box-sizing:border-box;font-size:20px;padding:8px;margin-bottom:6px}
 p{color:#888;font-size:14px;margin:0}
+#hg{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1}
+body.fest td,body.fest #heute{background:rgba(255,255,255,.11)}
+body.fest button{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22)}
+body.fest button.gut{background:rgba(40,140,80,.8)}
+body.fest button.falsch{background:rgba(160,50,50,.8)}
+body.fest #xmas{background:rgba(150,35,35,.6)!important}
+body.fest .col{text-shadow:0 1px 3px #000}
+body.fest #karte{opacity:.82}
+#fenster{z-index:10}
 </style></head><body>
 <div class="col">
 <div id="zeit">--:--</div><div id="datum"></div>
@@ -276,6 +285,125 @@ el('fertig').onclick=function(){
  el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('wann').textContent='Lade Radar ...';
  anzeigen();radar();wetter();zahlen();
 };
+/* Hintergrund: bis 23.12. Nordpol, 24. bis 26.12. Santa am Kamin, danach weg */
+var hg=null;
+function szene(){
+ var such=window.location.search;
+ if(such.indexOf('santa')>=0)return 'santa';
+ if(such.indexOf('nordpol')>=0)return 'nordpol';
+ var j=new Date();
+ return j<new Date(2026,11,24)?'nordpol':(j<new Date(2026,11,27)?'santa':'');
+}
+function hintergrund(){
+ var art=szene();
+ if(hg&&hg.art===art)return;
+ if(hg){clearInterval(hg.takt);hg.bild.parentNode.removeChild(hg.bild);hg=null;document.body.className='';}
+ if(!art)return;
+ var c=document.createElement('canvas'), x=c.getContext('2d');
+ var W=512, H=Math.round(W*(window.innerHeight||768)/(window.innerWidth||1024)), G=H-14;
+ c.id='hg';c.width=W;c.height=H;document.body.appendChild(c);document.body.className='fest';
+ function rund(g,px,py,r,f){g.fillStyle=f;g.beginPath();g.arc(px,py,r,0,6.2832);g.fill();}
+ function kasten(g,px,py,b,h,f){g.fillStyle=f;g.fillRect(px,py,b,h);}
+ function vieleck(g,p,f){g.fillStyle=f;g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath();g.fill();}
+ function linie(g,p,f,d){g.strokeStyle=f;g.lineWidth=d;g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();}
+ function geschenk(px,py,f){kasten(x,px,py,11,10,f);kasten(x,px+4,py,3,10,'#ffe08a');kasten(x,px,py+3,11,2,'#ffe08a');}
+ var FARBEN=['#d84343','#3f8fd8','#49a85a','#b25fd0','#e8913a'];
+ function haus(g,px){
+  kasten(g,px,G-34,90,34,'#5b3a2e');
+  kasten(g,px+62,G-66,13,30,'#8a3b32');kasten(g,px+60,G-69,17,4,'#eef4ff');
+  vieleck(g,[px-8,G-32,px+45,G-64,px+98,G-32],'#2b3550');
+  linie(g,[px-8,G-32,px+45,G-64,px+98,G-32],'#eef4ff',4);
+  kasten(g,px+12,G-26,17,15,'#ffd36b');kasten(g,px+60,G-26,17,15,'#ffd36b');kasten(g,px+37,G-22,15,22,'#2e1d16');
+ }
+ function santa(px,py){
+  kasten(x,px-6,py-4,4,6,'#222');kasten(x,px+2,py-4,4,6,'#222');
+  rund(x,px,py-11,9,'#d5262c');kasten(x,px-9,py-10,18,3,'#222');
+  rund(x,px,py-22,6,'#f1c39a');rund(x,px,py-17,6,'#fff');
+  vieleck(x,[px-7,py-26,px+6,py-26,px-9,py-38],'#d5262c');kasten(x,px-7,py-27,14,3,'#fff');rund(x,px-9,py-38,3,'#fff');
+ }
+ function sack(px,py,r){rund(x,px,py-r,r,'#8b5a2b');kasten(x,px-4,py-2*r-5,8,7,'#8b5a2b');kasten(x,px-5,py-2*r,10,2,'#e8c27a');}
+ function schlitten(px,py){
+  vieleck(x,[px-30,py-24,px-20,py-8,px+22,py-8,px+30,py-22,px+34,py-4,px-26,py-2],'#b51f27');
+  linie(x,[px-34,py+2,px+30,py+4,px+40,py-6],'#f0c04a',3);linie(x,[px-18,py-3,px-20,py+2],'#f0c04a',2);linie(x,[px+18,py-3,px+20,py+3],'#f0c04a',2);
+ }
+ function rentier(px,py,t,vorn){
+  var b=Math.sin(t)*4;
+  linie(x,[px-8,py-10,px-10-b,py],'#6b4226',2.5);linie(x,[px-4,py-10,px-3+b,py],'#6b4226',2.5);
+  linie(x,[px+6,py-10,px+5-b,py],'#6b4226',2.5);linie(x,[px+10,py-10,px+12+b,py],'#6b4226',2.5);
+  rund(x,px-5,py-14,6,'#8a5a34');rund(x,px+6,py-14,6,'#8a5a34');kasten(x,px-5,py-20,11,12,'#8a5a34');
+  linie(x,[px+8,py-16,px+14,py-25],'#8a5a34',5);rund(x,px+16,py-26,4.5,'#8a5a34');
+  linie(x,[px+14,py-29,px+10,py-38,px+6,py-36],'#d9b98a',1.5);linie(x,[px+10,py-38,px+12,py-42],'#d9b98a',1.5);linie(x,[px+16,py-30,px+18,py-39,px+22,py-40],'#d9b98a',1.5);
+  rund(x,px+20,py-25,vorn?2.8:1.6,vorn?'#ff3b30':'#222');
+ }
+ function gespann(px,py,t,mitSanta){
+  linie(x,[px+28,py-14,px+110,py-14],'#f0c04a',1.5);
+  sack(px-14,py-10,11);if(mitSanta)santa(px+6,py-8);
+  schlitten(px,py);rentier(px+55,py,t,false);rentier(px+95,py,t+2,true);
+ }
+ function wichtel(px,py,r,t,traegt){
+  var b=Math.sin(t)*3;
+  linie(x,[px,py-8,px-b,py],'#1f5e33',3);linie(x,[px,py-8,px+b,py],'#1f5e33',3);
+  vieleck(x,[px-6,py-7,px+6,py-7,px,py-20],'#2f9e50');rund(x,px,py-21,4.5,'#f1c39a');
+  vieleck(x,[px-5,py-24,px+5,py-24,px-7*r,py-35],'#d5262c');rund(x,px-7*r,py-35,2,'#fff');
+  if(traegt!==null)geschenk(px+(r>0?4:-15),py-19,FARBEN[traegt%5]);
+ }
+ /* Himmel, Sterne, Mond und Schnee nur einmal malen */
+ var h=document.createElement('canvas');h.width=W;h.height=H;var g=h.getContext('2d');
+ var v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'#050b1d');v.addColorStop(0.7,'#122a52');v.addColorStop(1,'#2a4d74');
+ kasten(g,0,0,W,H,v);
+ var i;for(i=0;i<110;i++)rund(g,Math.random()*W,Math.random()*H*0.75,Math.random()*1.1+0.3,'rgba(255,255,255,.8)');
+ rund(g,460,44,20,'#fdf3cf');rund(g,451,39,17,'#0a1530');
+ if(art==='nordpol'){g.globalAlpha=0.16;for(i=0;i<3;i++)linie(g,[0,90+i*26,130,60+i*30,290,104+i*20,512,50+i*34],['#4dffa6','#5ad1ff','#b98bff'][i],16);g.globalAlpha=1;}
+ rund(g,90,G+205,230,'#c9dbf0');rund(g,400,G+255,275,'#dbe9fa');kasten(g,0,G,W,H-G,'#eef4ff');
+ if(art==='santa'){haus(g,150);haus(g,370);}
+ else{
+  haus(g,8);kasten(g,472,G-52,5,52,'#fff');for(i=0;i<5;i++)kasten(g,472,G-50+i*11,5,5,'#d5262c');rund(g,474,G-55,6,'#f0c04a');
+  kasten(g,434,G-48,40,16,'#6b4226');g.fillStyle='#fff';g.font='bold 9px Helvetica';g.fillText('NORDPOL',433+1,G-37);
+ }
+ var flocken=[];for(i=0;i<45;i++)flocken.push({x:Math.random()*W,y:Math.random()*H,v:0.6+Math.random()*1.2,r:0.8+Math.random()*1.2});
+ var n=0;
+ function nordpol(){
+  var voll=Math.floor(n/45)%10, i;
+  var sx=270;
+  linie(x,[sx+28,G-14,sx+80,G-14],'#f0c04a',1.5);
+  sack(sx-14,G-10,7+voll);
+  for(i=0;i<voll&&i<8;i++)geschenk(sx-6+(i%3)*12,G-20-Math.floor(i/3)*10,FARBEN[i%5]);
+  schlitten(sx,G);rentier(sx+60,G,n%60<20?n*0.5:0,false);rentier(sx+105,G,n%80<20?n*0.5:0,true);
+  for(i=0;i<3;i++){
+   var p=((n+i*30)%90)/90, hin=p<0.5, q=hin?p*2:2-p*2;
+   wichtel(72+q*(sx-118),G,hin?1:-1,n*0.9+i,hin?i+Math.floor((n+i*30)/90):null);
+  }
+  if(n%90<45)santa(sx+40,G);
+ }
+ function kamin(){
+  var t=n%168, nr=Math.floor(n/168)%2, hx=nr?370:150, kx=hx+68, oben=G-69, px=kx-135, py=G-52, e;
+  if(t<48){e=1-t/48;gespann(px-(px+140)*e,py-(py-70)*e*e,n*0.6,true);return;}
+  if(t>=140){e=(t-140)/28;gespann(px+(W+40-px)*e,py-(py-50)*e,n*0.6,true);return;}
+  gespann(px,py,0,false);
+  if(t<72){e=(t-48)/24;santa(px+6+(kx-px-6)*e,py-8+(oben-py+8)*e-Math.sin(e*3.14159)*42);}
+  else if(t>=120){e=(t-120)/20;santa(kx+(px+6-kx)*e,oben+(py-8-oben)*e-Math.sin(e*3.14159)*42);}
+  else if(t<84||t>=108){
+   e=t<84?(t-72)/12:(120-t)/12;
+   x.save();x.beginPath();x.rect(kx-20,0,40,oben);x.clip();santa(kx,oben+e*42);x.restore();
+  }else{
+   for(e=0;e<7;e++)rund(x,hx+10+((e*37+t*5)%72),G-8-((e*23+t*3)%26),1.6,'#fff2a8');
+   geschenk(hx+15,G-22,FARBEN[0]);geschenk(hx+63,G-22,FARBEN[2]);
+  }
+ }
+ function bild(){
+  n++;x.drawImage(h,0,0);
+  if(art==='santa')kamin();else nordpol();
+  for(var i=0;i<flocken.length;i++){
+   var f=flocken[i];f.y+=f.v;f.x+=Math.sin((n+i*9)/14)*0.4;
+   if(f.y>H){f.y=-3;f.x=Math.random()*W;}
+   rund(x,f.x,f.y,f.r,'rgba(255,255,255,.85)');
+  }
+ }
+ bild();
+ hg={art:art,bild:c,takt:setInterval(bild,85)};
+}
+
+hintergrund();setInterval(hintergrund,30000);
 anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
 countdown();setInterval(countdown,1000);setInterval(uhr,5000);setInterval(weiterbild,800);
