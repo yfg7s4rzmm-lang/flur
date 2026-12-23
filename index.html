@@ -316,8 +316,8 @@ function hintergrund(){
  function kasten(g,px,py,b,h,f){form(g,[px,py,px+b,py,px+b,py+h,px,py+h],f);}
  function linie(g,p,f,d){g.strokeStyle=f;g.lineWidth=d;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(p[0],p[1]);for(var i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();}
  function glied(g,p,f,d){linie(g,p,K,d+2.6);linie(g,p,f,d);}
- /* halb geschlossene Augen */
- function auge(g,px,py,r,lid){oval(g,px,py,r,r,'#fff');rund(g,px+r*0.3,py+r*0.15,r*0.28,K);g.beginPath();g.arc(px,py,r,3.3,6.12);g.closePath();g.fillStyle=lid;g.fill();rand(g,1.1);}
+ /* offene Augen mit Glanzpunkt */
+ function auge(g,px,py,r){oval(g,px,py,r,r*1.1,'#fff');rund(g,px+r*0.2,py,r*0.48,K);rund(g,px+r*0.38,py-r*0.22,r*0.17,'#fff');}
  function figur(b,h,ox,oy,mal){var f=flaeche(b,h);f.g.translate(ox,oy);mal(f.g);f.ox=ox;f.oy=oy;return f;}
  function setze(f,px,py,dreh){x.save();x.translate(px,py);if(dreh)x.rotate(dreh);x.drawImage(f.c,-f.ox,-f.oy,f.b,f.h);x.restore();}
  var HAUT='#f2bd94';
@@ -329,8 +329,8 @@ function hintergrund(){
   glied(g,[-12,-31,-18,-20],'#c8232c',5);glied(g,[12,-31,18,-20],'#c8232c',5);rund(g,-18,-19,3.4,HAUT);rund(g,18,-19,3.4,HAUT);
   oval(g,0,-45,9,11,HAUT);
   form(g,[-10,-44,-12,-34,-5,-27,3,-26,10,-32,10,-44,4,-40,-4,-40],'#f2f2f2');
-  auge(g,-3,-48,3.2,HAUT);auge(g,4,-48,3.2,HAUT);linie(g,[-7,-52,-1,-51],'#e8e8e8',2);linie(g,[2,-51,8,-52],'#e8e8e8',2);
-  oval(g,3,-43,3,2.4,'#e8a07e');linie(g,[-1,-36,6,-36],K,1.3);
+  auge(g,-3,-48,3.2,HAUT);auge(g,4,-48,3.2,HAUT);linie(g,[-7,-52,-4,-54,-1,-52.5],'#e8e8e8',2);linie(g,[2,-52.5,5,-54,8,-52],'#e8e8e8',2);
+  oval(g,3,-43,3,2.4,'#e8a07e');form(g,[-3,-38,8,-38,5,-33.5,0,-33.5],'#7a1f28');
   form(g,[-10,-53,9,-53,6,-64,-6,-68,-19,-58,-8,-61],'#c8232c');kasten(g,-11,-56,22,5,'#f2f2f2');oval(g,-19,-57,3.4,3.4,'#f2f2f2');
  });
  function rentiermal(rot){return figur(76,74,30,64,function(g){
@@ -339,7 +339,7 @@ function hintergrund(){
   form(g,[-16,-24,-23,-30,-18,-18],'#e8d3b4');
   form(g,[10,-34,5,-44,14,-39],'#8d5a34');
   oval(g,18,-35,9,8,'#8d5a34');oval(g,27,-32,8,5,'#c99b70');
-  auge(g,16,-38,3,'#8d5a34');auge(g,22.5,-38.5,2.8,'#8d5a34');linie(g,[24,-29,32,-29],K,1.1);
+  auge(g,16,-38,3,'#8d5a34');auge(g,22.5,-38.5,2.8,'#8d5a34');linie(g,[23,-30,25,-27.5,29,-27,33,-29.5],K,1.2);
   if(rot){schein(g,35,-33,9,'255,60,50,.6');oval(g,35,-33,3.6,3.2,'#e4262e');}else oval(g,35,-33,2.8,2.4,'#3a2418');
   linie(g,[7,-28,17,-23],'#b51f27',3);
  });}
@@ -362,7 +362,7 @@ function hintergrund(){
   form(g,[-8,-2,-1,-2,1,2,-9,2],'#5a3a22');form(g,[2,-2,9,-2,12,2,1,2],'#5a3a22');
   form(g,[-7,-37,7,-37,10,-15,-10,-15],'#2f8a4a');kasten(g,-9.5,-21,19,4,'#222');
   form(g,[-7,-48,-13,-52,-8,-42],HAUT);oval(g,0,-46,8,10,HAUT);
-  auge(g,0,-49,3,HAUT);auge(g,6,-49,2.8,HAUT);oval(g,7,-44,3,2.2,'#e8a07e');linie(g,[0,-39,6,-40],K,1.3);linie(g,[-5,-42,-4,-39],'#7a5338',1);
+  auge(g,0,-49,3,HAUT);auge(g,6,-49,2.8,HAUT);oval(g,7,-44,3,2.2,'#e8a07e');form(g,[-1,-41,8,-41.5,6,-37,2,-36.5],'#7a1f28');linie(g,[-5,-42,-4,-39],'#7a5338',1);
   form(g,[-9,-53,9,-53,2,-61,-12,-66,-5,-56],'#2f8a4a');kasten(g,-9.5,-55,19,4,'#c8232c');
  });
  var tanne=figur(70,90,35,86,function(g){
