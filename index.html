@@ -55,6 +55,7 @@ body.fest #karte{opacity:.82}
 </div>
 <div class="col">
 <div id="xmas" style="display:none;background:#5a1f1f;border-radius:8px;padding:8px 12px;font-size:22px;text-align:center"></div>
+<div id="tracker" style="display:none;margin-top:6px;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.14);font-size:16px;line-height:1.45;text-align:center"></div>
 <h2>Quiz</h2>
 <div id="frage"></div><div id="antworten"></div>
 <div id="info"></div>
@@ -463,4 +464,20 @@ anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
 countdown();setInterval(countdown,1000);setInterval(uhr,5000);setInterval(weiterbild,800);
 setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);
+/* Santa-Tracker am 24.12.: alle 196 Laender, Deutschland um 18 Uhr */
+var LAENDER=("KI:Kiribati WS:Samoa TO:Tonga NZ:Neuseeland FJ:Fidschi TV:Tuvalu MH:Marshallinseln NR:Nauru SB:Salomonen VU:Vanuatu FM:Mikronesien PG:Papua-Neuguinea AU:Australien PW:Palau JP:Japan KR:Südkorea KP:Nordkorea TL:Osttimor PH:Philippinen TW:Taiwan CN:China MN:Mongolei BN:Brunei MY:Malaysia SG:Singapur ID:Indonesien VN:Vietnam KH:Kambodscha LA:Laos TH:Thailand MM:Myanmar BD:Bangladesch BT:Bhutan NP:Nepal LK:Sri_Lanka IN:Indien MV:Malediven PK:Pakistan AF:Afghanistan UZ:Usbekistan TJ:Tadschikistan KG:Kirgisistan KZ:Kasachstan TM:Turkmenistan MU:Mauritius SC:Seychellen OM:Oman AE:Vereinigte_Arabische_Emirate IR:Iran AZ:Aserbaidschan AM:Armenien GE:Georgien QA:Katar BH:Bahrain KW:Kuwait SA:Saudi-Arabien YE:Jemen IQ:Irak KM:Komoren MG:Madagaskar DJ:Dschibuti SO:Somalia ER:Eritrea ET:Äthiopien KE:Kenia TZ:Tansania UG:Uganda RW:Ruanda BI:Burundi MZ:Mosambik MW:Malawi ZM:Sambia ZW:Simbabwe SZ:Eswatini LS:Lesotho ZA:Südafrika BW:Botswana NA:Namibia SS:Südsudan SD:Sudan EG:Ägypten JO:Jordanien SY:Syrien LB:Libanon IL:Israel PS:Palästina CY:Zypern TR:Türkei RU:Russland BY:Belarus UA:Ukraine MD:Moldau RO:Rumänien BG:Bulgarien GR:Griechenland MK:Nordmazedonien AL:Albanien ME:Montenegro RS:Serbien BA:Bosnien_und_Herzegowina HR:Kroatien SI:Slowenien HU:Ungarn SK:Slowakei CZ:Tschechien PL:Polen LT:Litauen LV:Lettland EE:Estland FI:Finnland SE:Schweden NO:Norwegen DK:Dänemark DE:Deutschland AT:Österreich CH:Schweiz LI:Liechtenstein IT:Italien SM:San_Marino VA:Vatikanstadt MT:Malta MC:Monaco FR:Frankreich LU:Luxemburg BE:Belgien NL:Niederlande GB:Großbritannien IE:Irland IS:Island AD:Andorra ES:Spanien PT:Portugal MA:Marokko DZ:Algerien TN:Tunesien LY:Libyen TD:Tschad CF:Zentralafrikanische_Republik CD:DR_Kongo CG:Kongo AO:Angola GA:Gabun GQ:Äquatorialguinea ST:São_Tomé_und_Príncipe CM:Kamerun NG:Nigeria NE:Niger BJ:Benin TG:Togo GH:Ghana BF:Burkina_Faso ML:Mali CI:Elfenbeinküste LR:Liberia SL:Sierra_Leone GN:Guinea GW:Guinea-Bissau GM:Gambia SN:Senegal MR:Mauretanien CV:Kap_Verde BR:Brasilien UY:Uruguay AR:Argentinien PY:Paraguay SR:Suriname GY:Guyana BO:Bolivien CL:Chile VE:Venezuela TT:Trinidad_und_Tobago GD:Grenada VC:St._Vincent BB:Barbados LC:St._Lucia DM:Dominica AG:Antigua_und_Barbuda KN:St._Kitts_und_Nevis DO:Dominikanische_Republik HT:Haiti PE:Peru EC:Ecuador CO:Kolumbien PA:Panama BS:Bahamas CU:Kuba JM:Jamaika CA:Kanada US:USA CR:Costa_Rica NI:Nicaragua HN:Honduras SV:El_Salvador GT:Guatemala BZ:Belize MX:Mexiko").split(' ');
+var DEUTSCH=0;while(LAENDER[DEUTSCH].slice(0,2)!=='DE')DEUTSCH++;
+function zeitpunkt(i){return i<=DEUTSCH?18*60*i/DEUTSCH:18*60+6*60*(i-DEUTSCH)/(LAENDER.length-DEUTSCH);}
+function land(i){var c=LAENDER[i].slice(0,2),f='';for(var k=0;k<2;k++)f+='\uD83C'+String.fromCharCode(0xDDE6+c.charCodeAt(k)-65);return f+' '+LAENDER[i].slice(3).replace(/_/g,' ');}
+function santatracker(){
+ var e=document.getElementById('tracker'),d=new Date();
+ if(!(d.getFullYear()===2026&&d.getMonth()===11&&d.getDate()===24)){e.style.display='none';return;}
+ var m=d.getHours()*60+d.getMinutes()+d.getSeconds()/60,i=0;
+ while(i+1<LAENDER.length&&zeitpunkt(i+1)<=m)i++;
+ var t='\uD83C\uDF85 Santa ist in: <b>'+land(i)+'</b> ('+(i+1)+' von '+LAENDER.length+')';
+ if(i+1<LAENDER.length)t+='<br>Danach: '+land(i+1);
+ if(i<DEUTSCH)t+=' \u00b7 Deutschland um 18 Uhr';
+ e.innerHTML=t;e.style.display='block';
+}
+santatracker();setInterval(santatracker,5000);
 </script></body></html>
