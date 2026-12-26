@@ -431,37 +431,43 @@ function hintergrund(){
    for(i=0;i<260;i++){var hx=Math.random()*W,hy=G-32+Math.random()*48;linie(g,[hx-1.5,hy-4,hx,hy,hx+1.5,hy-5],i%2?'#46803a':'#8cc163',0.8);}
    for(i=0;i<14;i++){var fx=Math.random()*W,fy=G-28+Math.random()*40;rund(g,fx,fy,1.8,i%2?'#fff':'#f6d65a');rund(g,fx,fy,0.7,'#d98a2b');}
   }
-  function weg(k){var q=(k%220)/220, rand=drinnen?270:W-90;return 45+rand*(q<0.5?q*2:2-q*2);}
-  function zurueck(k){return (k%220)>=110;}
   function bild(){
    n++;x.clearRect(0,0,W,H);
-   var z=n%150, sx=W*(drinnen?0.56:0.62), sy=G-24, links=(n%300)>=150;
-   schatten(sx,sy,24);
-   if(z<(drinnen?110:60))welpe(sx,sy,SCHWARZ,1,Math.floor(n/3)%4,1,links);
-   else if(z<(drinnen?150:100))welpe(sx,sy,SCHWARZ,3,Math.floor(n/2)%4,1,links);
-   else welpe(sx,sy-Math.abs(Math.sin((z-100)*0.25))*14,SCHWARZ,0,n%8,1,links);
-   var r=n%190, rx=W*0.24, ry=G-22;
-   schatten(rx,ry,19);
-   if(r<40)welpe(rx,ry-Math.sin(r/40*3.14159)*10,BLOND,0,0,0.78,false,r/40*6.2832);
-   else if(r>110)welpe(rx,ry,BLOND,1,Math.floor(n/3)%4,0.78,r>150);
-   else welpe(rx,ry,BLOND,3,Math.floor(n/2)%4,0.78,false);
+   /* Drehbuch, eine Runde dauert 360 Bilder (24 Sekunden).
+      Je Eintrag: ab Bild, Ort, was (r rennen, s sitzen, b Spielaufforderung, j Sprung, w kugeln), Blickrichtung */
+   var t=n%360;
+   function stand(k){
+    var i=0;while(i<k.length-2&&t>=k[i+1][0])i++;
+    var a=k[i],b=k[i+1],q=(t-a[0])/(b[0]-a[0]);
+    return {x:a[1]+(b[1]-a[1])*q,was:a[2],r:a[3],q:q};
+   }
+   var blond=stand([[0,70,'r',1],[80,400,'b',-1],[112,400,'j',-1],[132,300,'b',-1],[165,300,'j',-1],[188,232,'w',-1],[214,238,'j',1],[232,262,'b',1],[250,262,'r',-1],[360,70]]);
+   var schwarz=stand([[0,262,'s',-1],[50,262,'b',-1],[80,262,'r',-1],[112,205,'b',1],[165,205,'j',1],[188,292,'j',-1],[214,282,'w',-1],[240,285,'b',-1],[250,285,'r',-1],[300,140,'b',1],[325,140,'r',1],[360,262]]);
+   var braun=stand([[0,12,'r',1],[88,345,'s',-1],[125,345,'b',-1],[160,345,'r',-1],[212,125,'b',1],[240,125,'j',1],[258,165,'r',-1],[300,60,'s',1],[325,60,'r',-1],[360,12]]);
+   function hund(st,w,m,tief,versatz){
+    /* abends ist der Teppich kuerzer: links vom Koerbchen bleiben */
+    var px=drinnen?40+(st.x-30)*0.78:st.x, py=G+tief, links=st.r<0, hoch=0;
+    schatten(px,py,23*m);
+    if(st.was==='r'){hoch=Math.abs(Math.sin(n*0.55+versatz))*5;welpe(px,py-hoch,w,0,(n+versatz)%8,m,links);}
+    else if(st.was==='s')welpe(px,py,w,1,Math.floor(n/3+versatz)%4,m,links);
+    else if(st.was==='b')welpe(px,py-Math.abs(Math.sin(n*0.45+versatz))*4,w,3,Math.floor(n/2+versatz)%4,m,links);
+    else if(st.was==='j'){hoch=Math.sin(st.q*3.14159)*38;welpe(px,py-hoch,w,0,(n+versatz)%8,m,links);}
+    else welpe(px,py-Math.sin(st.q*3.14159)*8,w,0,(n*2)%8,m,links,st.q*6.2832);
+   }
+   /* der Ball rollt vorneweg, der Blonde jagt ihm nach */
+   var ballx=stand([[0,125],[80,455],[250,455],[360,125]]).x, rollt=t<80||t>=250;
    if(drinnen){
-    /* abends: Brauner schlaeft im Koerbchen, der Blonde spielt ruhig mit dem Ball */
+    ballx=40+(ballx-30)*0.78;
+    /* abends: Brauner schlaeft im Koerbchen, die anderen zwei raufen auf dem Teppich */
     welpe(436,G-9,BRAUN,2,Math.floor(n/14)%2,0.95,false);
     x.fillStyle='#fff';x.font='bold 9px Helvetica';
     for(var i=0;i<3;i++){var q=((n+i*16)%48)/48;x.globalAlpha=(1-q)*0.8;x.fillText('z',458+q*14,G-40-q*24);}
     x.globalAlpha=1;
-    var k=n*0.5, wann=k+190;
-    schatten(weg(wann),G+6,26);welpe(weg(wann),G+6,BLOND,0,Math.floor(n/2)%8,1.1,zurueck(wann));
-    var bw=k+220;schatten(weg(bw),G+7,7);ball(weg(bw),G+1-Math.abs(Math.sin(n*0.1))*7,(zurueck(k)?-1:1)*n*0.15);
-    return;
    }
-   var k2=n*0.9, by=G-2-Math.abs(Math.sin(n*0.17))*26;
-   [[52,BLOND,1.15],[26,BRAUN,1.05]].forEach(function(j,nr){
-    var wann=k2+220-j[0]*0.62, px=weg(wann), py=G+3+nr*6, spr=Math.abs(Math.sin(n*0.55+nr*2))*5;
-    schatten(px,py,25*j[2]);welpe(px,py-spr,j[1],0,(n+nr*3)%8,j[2],zurueck(wann));
-   });
-   schatten(weg(k2+220),G+5,8);ball(weg(k2+220),by,(zurueck(k2)?-1:1)*n*0.3);
+   schatten(ballx,G+6,8);ball(ballx,G+2-(rollt?Math.abs(Math.sin(n*0.17))*22:0),rollt?n*0.3:0);
+   hund(schwarz,SCHWARZ,1,-4,2);
+   hund(blond,BLOND,1.02,3,0);
+   if(!drinnen)hund(braun,BRAUN,0.95,11,5);
   }
   bild();
   hg={art:art,bilder:[hinten.c,vorn.c],takt:setInterval(bild,66)};
