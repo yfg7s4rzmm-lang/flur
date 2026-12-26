@@ -29,7 +29,8 @@ os.makedirs('_site/wetter', exist_ok=True)
 heute = dt.datetime.now(ZoneInfo('Europe/Berlin')).date()
 start = (int(time.time()) - 300) // 300 * 300
 zeiten = [start + i * 900 for i in range(9)]
-felder = ('timestamp', 'temperature', 'precipitation', 'precipitation_probability', 'icon')
+felder = ('timestamp', 'temperature', 'precipitation', 'precipitation_probability', 'icon',
+          'wind_speed', 'wind_direction', 'wind_gust_speed')
 
 def ort(name):
     lat, lon = ORTE[name]

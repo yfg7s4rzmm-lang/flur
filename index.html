@@ -14,6 +14,9 @@ body{margin:0;background:#111;color:#eee;font-family:-apple-system,Helvetica,san
 #karte{position:relative;width:492px;height:260px;overflow:hidden;border-radius:8px;background:#1b2430;margin-top:6px}
 #karte img{position:absolute;left:0;top:0;width:492px;height:260px}
 #bilder img{opacity:0;-webkit-transition:opacity .45s;transition:opacity .45s}
+#wind{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.7);padding:4px 9px;border-radius:6px;font-size:16px}
+#wind span{display:inline-block;margin-right:6px;font-weight:bold}
+td .wd{font-size:13px;white-space:nowrap}
 #leiste{position:absolute;right:8px;bottom:12px;height:8px;white-space:nowrap;font-size:0}
 #leiste i{display:inline-block;width:14px;height:6px;margin-left:3px;border-radius:3px;background:rgba(255,255,255,.28)}
 #leiste i.an{background:#fff}
@@ -53,7 +56,7 @@ body.fest #karte{opacity:.82}
 <div id="zeit">--:--</div><div id="datum"></div>
 <div id="karte"><img id="grund" alt=""><div id="bilder"></div><div id="orte"></div>
 <div class="ort" id="mitte" style="left:49%;top:47.5%"><i></i><b id="ortname"></b></div>
-<div id="wann">Lade Radar ...</div><div id="leiste"></div></div>
+<div id="wann">Lade Radar ...</div><div id="wind" style="display:none"></div><div id="leiste"></div></div>
 <h2>Nächste Stunden</h2><table><tr id="stunden"><td>Lade Wetter ...</td></tr></table>
 <h2>Nächste 3 Tage</h2><table><tr id="tage"><td>Lade Wetter ...</td></tr></table>
 </div>
@@ -188,15 +191,31 @@ function wetter(){
   laden('https://api.brightsky.dev/weather?lat='+ORTE[ort][1]+'&lon='+ORTE[ort][2]+'&tz=Europe/Berlin&date='+tagtext(heute)+'&last_date='+tagtext(ende),zeigewetter,wetterfehler);
  });
 }
+var RICHTUNG=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
+function zeigewind(w){
+ var jetzt=new Date().getTime(),a=null,i,box=el('wind');
+ for(i=0;i<w.length;i++){var t=new Date(w[i].timestamp).getTime();if(t<=jetzt&&t>jetzt-7200000)a=w[i];}
+ if(!a||a.wind_speed==null){box.style.display='none';return;}
+ box.innerHTML='';
+ var text='';
+ if(a.wind_direction!=null){
+  var pfeil=document.createElement('span'),dreh='rotate('+((a.wind_direction+180)%360)+'deg)';
+  pfeil.textContent='↑';pfeil.style.webkitTransform=dreh;pfeil.style.transform=dreh;box.appendChild(pfeil);
+  text=' aus '+RICHTUNG[Math.round(a.wind_direction/45)%8];
+ }
+ text=Math.round(a.wind_speed)+' km/h'+text+(a.wind_gust_speed==null?'':' · Böen '+Math.round(a.wind_gust_speed));
+ box.appendChild(document.createTextNode(text));box.style.display='block';
+}
 function zeigewetter(daten){
   var jetzt=new Date();
   var w=daten.weather, s=el('stunden'), t=el('tage'), n=0, i, k;
-  s.innerHTML='';t.innerHTML='';
+  s.innerHTML='';t.innerHTML='';zeigewind(w);
   for(i=0;i<w.length&&n<6;i++){
    var z=new Date(w[i].timestamp);
    if(z.getTime()<jetzt.getTime())continue;
    var p=w[i].precipitation_probability;
    zelle(s,zwei(z.getHours())+' Uhr',(BILD[w[i].icon]||['',''])[0],Math.round(w[i].temperature)+'°',p===null?'':'💧'+p+'%');n++;
+   if(w[i].wind_speed!=null){var wd=document.createElement('div');wd.className='wd';wd.textContent='💨 '+Math.round(w[i].wind_speed)+' km/h';s.cells[s.cells.length-1].appendChild(wd);}
   }
   for(k=1;k<=3;k++){
    var d=new Date(jetzt.getFullYear(),jetzt.getMonth(),jetzt.getDate()+k,12), key=tagtext(d);
@@ -312,7 +331,7 @@ for(var k in ORTE){var o=document.createElement('option');o.value=k;o.textConten
 el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('haken').checked=gemerkt('zahlen')==='1';el('fragenfeld').value=gemerkt('fragen');el('fenster').style.display='block';};
 el('fertig').onclick=function(){
  ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);merken('zahlen',el('haken').checked?'1':'');merken('fragen',el('fragenfeld').value);fragenlesen();frage();
- el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('leiste').innerHTML='';karte();el('wann').textContent='Lade Radar ...';
+ el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('leiste').innerHTML='';el('wind').style.display='none';karte();el('wann').textContent='Lade Radar ...';
  anzeigen();radar();wetter();zahlen();
 };
 /* Hintergrund: bis 23.12. Nordpol, 24. bis 26.12. Santa am Kamin, danach weg */
