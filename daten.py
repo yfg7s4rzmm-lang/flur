@@ -86,3 +86,4 @@ def radar(name, lat, lon):
 with ThreadPoolExecutor(8) as pool:
     list(pool.map(ort, ORTE))
 shutil.copytree('karte', '_site/karte', dirs_exist_ok=True)
+shutil.copytree('welpen', '_site/welpen', dirs_exist_ok=True)
