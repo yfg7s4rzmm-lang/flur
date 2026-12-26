@@ -13,6 +13,10 @@ body{margin:0;background:#111;color:#eee;font-family:-apple-system,Helvetica,san
 #datum{font-size:21px;color:#aaa;display:inline-block}
 #karte{position:relative;width:492px;height:260px;overflow:hidden;border-radius:8px;background:#1b2430;margin-top:6px}
 #karte img{position:absolute;left:0;top:0;width:492px;height:260px}
+#bilder img{opacity:0;-webkit-transition:opacity .45s;transition:opacity .45s}
+#leiste{position:absolute;right:8px;bottom:12px;height:8px;white-space:nowrap;font-size:0}
+#leiste i{display:inline-block;width:14px;height:6px;margin-left:3px;border-radius:3px;background:rgba(255,255,255,.28)}
+#leiste i.an{background:#fff}
 .ort{position:absolute;font-size:15px;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap}
 .ort i{display:inline-block;width:7px;height:7px;border-radius:4px;background:#fff;margin-right:4px}
 #mitte i{background:#f33;width:11px;height:11px;border-radius:6px}
@@ -47,9 +51,9 @@ body.fest #karte{opacity:.82}
 </style></head><body>
 <div class="col">
 <div id="zeit">--:--</div><div id="datum"></div>
-<div id="karte"><div id="bilder"></div>
+<div id="karte"><img id="grund" alt=""><div id="bilder"></div><div id="orte"></div>
 <div class="ort" id="mitte" style="left:49%;top:47.5%"><i></i><b id="ortname"></b></div>
-<div id="wann">Lade Radar ...</div></div>
+<div id="wann">Lade Radar ...</div><div id="leiste"></div></div>
 <h2>Nächste Stunden</h2><table><tr id="stunden"><td>Lade Wetter ...</td></tr></table>
 <h2>Nächste 3 Tage</h2><table><tr id="tage"><td>Lade Wetter ...</td></tr></table>
 </div>
@@ -99,21 +103,45 @@ function laden(url,ok,fehler){
  x.onerror=fehler;x.send();
 }
 
-/* Radar: Bilder von der eigenen Seite, sonst direkt vom DWD */
+/* Radar: dunkle Karte, darueber die Regenbilder von der eigenen Seite, sonst direkt vom DWD */
 var bilder=[],bild=0;
+var NAH={aachen:[['Heerlen',50.888,5.979],['Eupen',50.630,6.033],['Eschweiler',50.818,6.272],['Jülich',50.922,6.358],['Monschau',50.555,6.240]],
+ berlin:[['Potsdam',52.396,13.058],['Oranienburg',52.755,13.242],['Bernau',52.679,13.587],['Königs Wusterhausen',52.300,13.632],['Nauen',52.605,12.877]],
+ dortmund:[['Essen',51.456,7.012],['Hagen',51.360,7.475],['Hamm',51.681,7.817],['Recklinghausen',51.614,7.198],['Iserlohn',51.376,7.695]],
+ dueren:[['Aachen',50.776,6.084],['Köln',50.938,6.960],['Jülich',50.922,6.358],['Euskirchen',50.661,6.787],['Monschau',50.555,6.240]],
+ duesseldorf:[['Köln',50.938,6.960],['Essen',51.456,7.012],['Krefeld',51.339,6.586],['Mönchengladbach',51.180,6.443],['Wuppertal',51.256,7.151]],
+ frankfurt:[['Wiesbaden',50.082,8.240],['Mainz',49.993,8.247],['Hanau',50.133,8.917],['Darmstadt',49.873,8.651],['Friedberg',50.337,8.755]],
+ hamburg:[['Lüneburg',53.249,10.411],['Stade',53.599,9.476],['Norderstedt',53.706,10.010],['Ahrensburg',53.675,10.226],['Buxtehude',53.477,9.701]],
+ hannover:[['Celle',52.623,10.081],['Hildesheim',52.150,9.951],['Peine',52.320,10.234],['Wunstorf',52.424,9.436],['Hameln',52.104,9.357]],
+ koeln:[['Düsseldorf',51.228,6.774],['Bonn',50.734,7.099],['Düren',50.800,6.480],['Gummersbach',51.026,7.565],['Bergheim',50.956,6.640]],
+ leipzig:[['Halle',51.482,11.970],['Grimma',51.237,12.725],['Delitzsch',51.526,12.343],['Altenburg',50.986,12.433],['Wurzen',51.367,12.741]],
+ muenchen:[['Freising',48.403,11.749],['Dachau',48.260,11.434],['Fürstenfeldbruck',48.179,11.255],['Erding',48.306,11.907],['Starnberg',47.999,11.340]],
+ stuttgart:[['Heilbronn',49.000,9.219],['Tübingen',48.522,9.057],['Pforzheim',48.892,8.695],['Göppingen',48.704,9.652],['Ludwigsburg',48.897,9.192]]};
+function karte(){
+ var o=ORTE[ort],box=el('orte');box.innerHTML='';
+ el('grund').src='karte/'+ort+'.png';
+ NAH[ort].forEach(function(n){
+  var x=(n[2]-o[2]+0.75)/1.5*492,y=(o[1]+0.25-n[1])/0.5*260;
+  if(x<4||x>488||y<8||y>232)return;
+  var d=document.createElement('div');d.className='ort';
+  d.appendChild(document.createElement('i'));d.appendChild(document.createTextNode(n[0]));
+  if(x>370){d.style.right=(492-x-4)+'px';d.style.direction='rtl';}else d.style.left=(x-4)+'px';
+  d.style.top=(y-9)+'px';d.style.color='#c4cddb';box.appendChild(d);
+ });
+}
 function radarladen(liste,ersatz){
- var neu=[],offen=liste.length;
+ var neu=[],offen=liste.length,stadt=ort;
  function fertig(){
-  if(--offen>0)return;
+  if(--offen>0||stadt!==ort)return;
   var gut=neu.filter(function(im){return im.fertig;});
-  if(!gut.length){if(ersatz)ersatz();else if(!bilder.length)el('wann').textContent='Radar nicht geladen';return;}
-  var box=el('bilder');box.innerHTML='';
-  for(var i=0;i<gut.length;i++)box.appendChild(gut[i]);
+  if(!gut.length){if(ersatz)ersatz();else if(!bilder.length)el('wann').textContent='Radar gerade nicht erreichbar';return;}
+  var box=el('bilder'),strich=el('leiste');box.innerHTML='';strich.innerHTML='';
+  for(var i=0;i<gut.length;i++){box.appendChild(gut[i]);strich.appendChild(document.createElement('i'));}
   bilder=gut;bild=gut.length-1;weiterbild();
  }
  liste.forEach(function(e){
   var im=document.createElement('img');
-  im.style.visibility='hidden';im.zeit=new Date(e.zeit);
+  im.zeit=new Date(e.zeit);
   im.onload=function(){this.fertig=true;fertig();};
   im.onerror=fertig;
   im.src=e.url;neu.push(im);
@@ -122,24 +150,25 @@ function radarladen(liste,ersatz){
 function rahmen(){var o=ORTE[ort];return [o[2]-0.75,o[1]-0.25,o[2]+0.75,o[1]+0.25].join(',');}
 function radar(){
  var stadt=ort;
- laden('radar.json?'+new Date().getTime(),function(r){
-  var alle=r.zeiten.map(function(t,i){return {zeit:t,url:'radar/'+stadt+'/'+i+'.jpg?'+t};});
+ laden('radar/'+stadt+'/liste.json?'+new Date().getTime(),function(r){
+  var alle=r.zeiten.map(function(t,i){return {zeit:t,url:'radar/'+stadt+'/'+i+'.png?'+t};});
   var neu=alle.filter(function(e){return e.zeit>new Date().getTime()-1200000;});
-  radarladen(neu.length?neu:alle,radardirekt);
- },radardirekt);
+  if(neu.length)radarladen(neu,radardirekt);else radardirekt(alle);
+ },function(){radardirekt();});
 }
-function radardirekt(){
+function radardirekt(alt){
   var start=Math.floor((new Date().getTime()-300000)/300000)*300000,liste=[];
   for(var i=0;i<=8;i++){var t=start+i*900000;
-   liste.push({zeit:t,url:'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.1.1&request=GetMap&layers=dwd:bluemarble,dwd:Niederschlagsradar&styles=&srs=EPSG:4326&bbox='+rahmen()+'&width=492&height=260&format=image/jpeg&time='+new Date(t).toISOString()});}
-  radarladen(liste);
+   liste.push({zeit:t,url:'https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.1.1&request=GetMap&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:4326&bbox='+rahmen()+'&width=984&height=520&format=image/png&transparent=true&time='+new Date(t).toISOString()});}
+  radarladen(liste,alt&&alt.length?function(){radarladen(alt);}:null);
 }
 function weiterbild(){
  var n=bilder.length;if(!n)return;
  bild=(bild+1)%n;
- for(var i=0;i<n;i++)bilder[i].style.visibility=i===bild?'visible':'hidden';
- var z=bilder[bild].zeit;
- el('wann').textContent=(z.getTime()>new Date().getTime()+300000?'Vorschau ':'Radar ')+zwei(z.getHours())+':'+zwei(z.getMinutes())+' Uhr';
+ var striche=el('leiste').children;
+ for(var i=0;i<n;i++){bilder[i].style.opacity=i===bild?'0.85':'0';striche[i].className=i===bild?'an':'';}
+ var z=bilder[bild].zeit,ab=z.getTime()-new Date().getTime();
+ el('wann').textContent=(ab>300000?'Vorschau ':ab<-1800000?'Älteres Radar ':'Radar ')+zwei(z.getHours())+':'+zwei(z.getMinutes())+' Uhr';
 }
 
 /* Wetter: Deutscher Wetterdienst ueber Bright Sky */
@@ -283,7 +312,7 @@ for(var k in ORTE){var o=document.createElement('option');o.value=k;o.textConten
 el('zahnrad').onclick=function(){el('wahl').value=ort;el('eingabe').value=gemerkt('heute');el('haken').checked=gemerkt('zahlen')==='1';el('fragenfeld').value=gemerkt('fragen');el('fenster').style.display='block';};
 el('fertig').onclick=function(){
  ort=el('wahl').value;merken('ort',ort);merken('heute',el('eingabe').value);merken('zahlen',el('haken').checked?'1':'');merken('fragen',el('fragenfeld').value);fragenlesen();frage();
- el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('wann').textContent='Lade Radar ...';
+ el('fenster').style.display='none';bilder=[];el('bilder').innerHTML='';el('leiste').innerHTML='';karte();el('wann').textContent='Lade Radar ...';
  anzeigen();radar();wetter();zahlen();
 };
 /* Hintergrund: bis 23.12. Nordpol, 24. bis 26.12. Santa am Kamin, danach weg */
@@ -460,7 +489,7 @@ function hintergrund(){
 }
 
 hintergrund();setInterval(hintergrund,30000);
-anzeigen();uhr();radar();wetter();fragenlesen();frage();zahlen();
+anzeigen();uhr();karte();radar();wetter();fragenlesen();frage();zahlen();
 if(!gemerkt('ort'))el('zahnrad').onclick();
 countdown();setInterval(countdown,1000);setInterval(uhr,5000);setInterval(weiterbild,800);
 setInterval(wetter,600000);setInterval(radar,300000);setInterval(zahlen,600000);

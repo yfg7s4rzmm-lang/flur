@@ -1,5 +1,5 @@
 """Holt Wetter und Radarbilder und legt sie in den Ordner _site."""
-import datetime as dt, json, os, time, urllib.parse, urllib.request
+import datetime as dt, json, os, shutil, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
@@ -40,18 +40,48 @@ def ort(name):
     if antwort:
         wetter = [{f: w.get(f) for f in felder} for w in json.loads(antwort[0])['weather']]
         json.dump({'weather': wetter}, open('_site/wetter/%s.json' % name, 'w'))
-    os.makedirs('_site/radar/' + name, exist_ok=True)
+    radar(name, lat, lon)
+
+SEITE = 'https://yfg7s4rzmm-lang.github.io/flur/radar/'
+
+def vorher(name):
+    """Zuletzt veroeffentlichte Bilder dieses Orts: Liste aus (Zeit, Bild)."""
+    antwort = hole(SEITE + name + '/liste.json?%d' % time.time())
+    bilder = []
+    if antwort:
+        for i, t in enumerate(json.loads(antwort[0])['zeiten']):
+            if t / 1000 < time.time() - 3 * 3600:
+                continue
+            bild = hole(SEITE + '%s/%d.png?%d' % (name, i, t))
+            if bild and bild[1].startswith('image/'):
+                bilder.append((t, bild[0]))
+    return bilder
+
+def radar(name, lat, lon):
     rahmen = '%.3f,%.3f,%.3f,%.3f' % (lon - 0.75, lat - 0.25, lon + 0.75, lat + 0.25)
-    for i, t in enumerate(zeiten):
+    neu = []
+    for t in zeiten:
         iso = dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
         url = ('https://maps.dwd.de/geoserver/dwd/wms?service=WMS&version=1.1.1&request=GetMap'
-               '&layers=dwd:bluemarble,dwd:Niederschlagsradar&styles=&srs=EPSG:4326'
-               '&bbox=' + rahmen + '&width=492&height=260&format=image/jpeg&time=' + iso)
+               '&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:4326'
+               '&bbox=' + rahmen + '&width=984&height=520&format=image/png&transparent=true&time=' + iso)
         antwort = hole(url)
         if not antwort or not antwort[1].startswith('image/'):
-            print('::warning::Radar %s fehlt' % name, flush=True)
+            print('::warning::Radar %s unvollstaendig' % name, flush=True)
             break
-        open('_site/radar/%s/%d.jpg' % (name, i), 'wb').write(antwort[0])
+        neu.append((t * 1000, antwort[0]))
+    if len(neu) < len(zeiten):
+        # Stoerung beim DWD: die letzten Bilder behalten, wenn sie weiter reichen
+        alt = vorher(name)
+        if alt and (not neu or alt[-1][0] > neu[-1][0]):
+            neu = alt
+    if not neu:
+        return
+    os.makedirs('_site/radar/' + name, exist_ok=True)
+    for i, (t, bild) in enumerate(neu):
+        open('_site/radar/%s/%d.png' % (name, i), 'wb').write(bild)
+    json.dump({'zeiten': [t for t, _ in neu]}, open('_site/radar/%s/liste.json' % name, 'w'))
+
 with ThreadPoolExecutor(8) as pool:
     list(pool.map(ort, ORTE))
-json.dump({'zeiten': [t * 1000 for t in zeiten]}, open('_site/radar.json', 'w'))
+shutil.copytree('karte', '_site/karte', dirs_exist_ok=True)
